@@ -1,6 +1,6 @@
 # Migration plan: CurationFront + CurationBack → one SvelteKit app on Fly.io
 
-Status: **approved 2026-12-11**. Phases 1 (scaffold), 2 (data layer, auth), 3 (public pages), 4 (admin) and 5 (traffic) done; Phase 6 backups code done (ops steps pending); old SPA moved to `legacy/` as the porting reference until Phase 8.
+Status: **approved 2026-12-11**. Phases 1 (scaffold), 2 (data layer, auth), 3 (public pages), 4 (admin) and 5 (traffic) done; Phase 6 backups done (Fly volume snapshots, no R2; decided 2026-12-12), volume and `SESSION_SECRET` set up, stub deployed to polson.fly.dev (data migration and full test pass pending); old SPA moved to `legacy/` as the porting reference until Phase 8.
 Branch: `migration/sveltekit` (from `feature/app-styles`).
 
 ## Goal
@@ -44,7 +44,7 @@ src/
   lib/server/pics.ts         file ops on /data/pics (replaces PicFileOps), thumbnail generation
   lib/server/auth.ts         bcrypt-enhanced verify/hash, session sign/verify
   lib/server/traffic/        collector, reports, housekeeping (replaces TrafficCollector etc.)
-  lib/server/backup.ts       snapshot + upload to R2, list, restore
+  lib/server/admin/backups.ts  snapshot, list, restore (nightly.ts: the daily job)
   lib/components/            ported components (Carousel, Modal, Tabs, EditPic, traffic charts…)
   routes/
     curation/ picture/ admin/ traffic/ adminpics/ curation2/ testing/  (+page.svelte / +page.server.ts)
@@ -65,9 +65,9 @@ Rules for the port:
 
 ## Backups
 
-1. **Nightly** (in-app scheduled job, 10:30 UTC): `VACUUM INTO` snapshots of both DBs + changed pics uploaded to a Cloudflare R2 bucket (thumbnails are remade on demand, so not backed up); pictures deleted on the site move to `pics-removed/<day>/`; keep 30 days of DB snapshots and removed pictures.
-2. **On demand**: Admin → Databases tab keeps "Backup now", lists backups, downloads and restores. Phase 4 does this locally (`/data/backups/`, `VACUUM INTO`; restore backs up first); Phase 6 adds the R2 copies.
-3. **Fly volume snapshots** (daily, built-in) as a second layer; retention raised from the default.
+1. **Nightly** (in-app scheduled job, 10:30 UTC): `VACUUM INTO` snapshots of both DBs into `/data/backups/`; keep 30 days. (Off-site copies to Cloudflare R2 were built, then dropped on 2026-12-12: Fly snapshots are the backup.)
+2. **On demand**: Admin → Databases tab keeps "Backup now", lists backups, downloads and restores. Local (`/data/backups/`, `VACUUM INTO`; restore backs up first).
+3. **Fly volume snapshots** (daily, built-in) carry everything (DBs, snapshots, pictures) off the machine; retention 60 days. All layers are on Fly; the runbook covers keeping an occasional copy elsewhere.
 4. Restore runbook: [runbook.md](runbook.md), tested once before cutover.
 
 ## Phases
@@ -77,7 +77,7 @@ Rules for the port:
 3. **Public pages** — Curation (carousel, keyword filter/autocomplete, sort, modal zoom), Picture (SSR with title + Open Graph tags), RSS, `/pics` serving, thumbnails.
 4. **Admin** — the admin "Edit" link in the Curation info bar (EditPic modal), AdminPics (CRUD, upload with native drag-and-drop, rename, audit/clean/resequence/remove-missing), Curation2, Admin tabs (Users / Databases / Keywords), Testing.
 5. **Traffic** — collector endpoint, beacons (same-origin, no CORS workaround), reports, Traffic page and charts, housekeeping.
-6. **Ops** — R2 backups, restore runbook, `fly secrets set SESSION_SECRET=...`, create volume `polson_data`, Fly deploy to `polson.fly.dev`, full test pass against copied production data.
+6. **Ops** — backups, restore runbook, `fly secrets set SESSION_SECRET=...`, create volume `polson_data`, Fly deploy to `polson.fly.dev`, full test pass against copied production data.
 7. **Cutover** — see below.
 8. **Docs & cleanup** — rewrite CLAUDE.md/README for the single app, archive CurationBack, retire Azure.
 

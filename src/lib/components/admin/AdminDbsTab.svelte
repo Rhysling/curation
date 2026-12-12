@@ -18,13 +18,13 @@
 		if (res) files = res.value;
 	};
 
-	let offsite: api.OffsiteInfo | null = $state(null);
-	const loadOffsite = () =>
-		api.getOffsite().then(
-			(o) => (offsite = o),
+	let lastRun: api.BackupRun | null = $state(null);
+	const loadLastRun = () =>
+		api.getLastBackupRun().then(
+			(r) => (lastRun = r),
 			() => {}
 		);
-	loadOffsite();
+	loadLastRun();
 
 	const runNow = async () => {
 		isBusy = true;
@@ -33,14 +33,7 @@
 		if (res && !res.value.ok) alert(`Backup failed: ${res.value.message}`);
 		const list = await api.tryAdmin(api.getBackups);
 		if (list) files = list.value;
-		await loadOffsite();
-	};
-
-	const restorePics = async () => {
-		isBusy = true;
-		const res = await api.tryAdmin(api.restoreMissingPics);
-		isBusy = false;
-		if (res) alert(`Restored ${res.value.restored} picture(s) from R2.`);
+		await loadLastRun();
 	};
 
 	const fmtWhen = (iso: string) => new Date(iso).toLocaleString();
@@ -95,46 +88,19 @@
 	</div>
 </div>
 
-<div class="list offsite" data-testid="offsite">
-	<div class="list-title">Nightly &amp; off-site backups</div>
+<div class="list nightly" data-testid="nightly">
+	<div class="list-title">Nightly backups</div>
 	<div class="status">
-		{#if offsite?.lastRun}
-			Last run {fmtWhen(offsite.lastRun.at)}:
-			<span class:ok={offsite.lastRun.ok} class:failed={!offsite.lastRun.ok}>{offsite.lastRun.message}</span>
+		{#if lastRun}
+			Last run {fmtWhen(lastRun.at)}:
+			<span class:ok={lastRun.ok} class:failed={!lastRun.ok}>{lastRun.message}</span>
 		{:else}
 			No nightly backup has run yet.
 		{/if}
-		{#if offsite && !offsite.configured}
-			<br />Off-site copies are off: R2 is not configured.
-		{/if}
-		{#if offsite?.error}
-			<br /><span class="failed">R2: {offsite.error}</span>
-		{/if}
+		<br />Both databases are backed up daily and kept here for 30 days; Fly snapshots the whole volume daily.
 	</div>
-	{#if offsite?.backups.length}
-		<div class="remote">
-			{#each offsite.backups as f (f.name)}
-				<div>{f.name}</div>
-				<div class="size">{fmtSize(f.size)}</div>
-				<div><a href={api.offsiteDownloadUrl(f.name)} download={f.name}>Download</a></div>
-				<div>
-					<button
-						class="link"
-						disabled={isBusy}
-						onclick={() => {
-							if (confirm(`Restore ${f.name} from R2? The live database is backed up first.`))
-								run(() => api.restoreOffsiteBackup(f.name));
-						}}>Restore</button
-					>
-				</div>
-			{/each}
-		</div>
-	{/if}
 	<div class="actions">
 		<button disabled={isBusy} onclick={runNow}>Run Backup Now</button>
-		{#if offsite?.configured}
-			<button disabled={isBusy} class="secondary" onclick={restorePics}>Restore Missing Pictures</button>
-		{/if}
 	</div>
 </div>
 
@@ -171,7 +137,7 @@
 		}
 	}
 
-	.offsite {
+	.nightly {
 		display: block;
 		padding: 0 0.75rem;
 
@@ -186,13 +152,6 @@
 			.failed {
 				color: var(--color-error-text);
 			}
-		}
-
-		.remote {
-			display: grid;
-			grid-template-columns: 1fr auto auto auto;
-			gap: 0 0.75rem;
-			margin: 0.5rem 0;
 		}
 
 		.actions button {

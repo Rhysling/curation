@@ -61,11 +61,9 @@ The repo is being rebuilt as one SvelteKit app replacing this SPA and the .NET b
 - **Gotcha:** better-sqlite3 binds JS numbers as REAL, so integer division in SQL needs `CAST(@x AS INTEGER)`.
 - E2E (`traffic.e2e.ts`) gets real beacons by redefining `navigator.webdriver` in its own browser context.
 
-**Off-site backups (Phase 6):** `#lib/server/offsite/`. Runbook: [docs/runbook.md](docs/runbook.md).
-- `store.ts`: `ObjectStore` interface. `r2Store` talks to Cloudflare R2 over the S3 API with `aws4fetch`; `memoryStore` is for tests.
-- `offsite.ts`: `runBackup` is the nightly job, started from the `init` hook at 10:30 UTC; concurrent calls share one run. It snapshots both DBs, then if R2 is configured uploads them to `db/` and mirrors `pics/` (only new or changed files; deleted pictures move to `pics-removed/<day>/`). It prunes after 30 days and writes `DATA_DIR/backups/last-run.json`.
-- R2 is on only when all four `R2_*` env vars are set; otherwise only local snapshots are made.
-- Endpoints are under `(admin)/api/admin/offsite/`; the UI is the "Nightly & off-site backups" section of Admin → Databases.
+**Backups (Phase 6):** runbook: [docs/runbook.md](docs/runbook.md). Fly's daily volume snapshots (60 days) are the off-machine layer; there is no R2/off-site upload (built, then removed 2026-12-12).
+- `#lib/server/admin/nightly.ts`: `runBackup` is the nightly job, started from the `init` hook at 10:30 UTC; concurrent calls share one run. It snapshots both DBs (`backupNow`), prunes local backups after 30 days and writes `DATA_DIR/backups/last-run.json`.
+- Endpoint `(admin)/api/admin/nightly` (`GET` last run, `POST` run now); the UI is the "Nightly backups" section of Admin → Databases.
 
 **E2E:** `playwright.config.ts` seeds a throwaway data folder (`e2e/seed.ts` → `e2e/.data/`: DB plus generated images; users and pictures in `e2e/test-data.ts`), builds, and runs `node build` on port 4173 with test env vars. The root layout sets `html[data-hydrated]` on mount; wait for it before clicking (clicks before hydration are lost) — use `open()` / `signIn()` / `signInQuietly()` from `e2e/helpers.ts`. Two projects: `main`, then `admin` (`admin.e2e.ts`, one worker) because admin tests change the shared seeded data. A body-less POST from Playwright's `request` needs an `origin` header (CSRF check).
 

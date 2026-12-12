@@ -210,15 +210,12 @@ test.describe('admin page', () => {
 		await expect(list.getByRole('button', { name: 'Delete' })).toHaveCount(backupsBefore - 1);
 	});
 
-	test('runs the nightly backup on demand (local only without R2)', async ({ page }) => {
+	test('runs the nightly backup on demand', async ({ page }) => {
 		await asAdmin(page);
 		await open(page, '/admin?tab=dbs');
-		const offsite = page.getByTestId('offsite');
-		await expect(offsite).toContainText('R2 is not configured');
-		await expect(offsite.getByRole('button', { name: 'Restore Missing Pictures' })).toHaveCount(0);
-
-		await offsite.getByRole('button', { name: 'Run Backup Now' }).click();
-		await expect(offsite).toContainText(/Last run .*Backed up curation_[\d_-]+\.db, traffic_[\d_-]+\.db locally/);
+		const nightly = page.getByTestId('nightly');
+		await nightly.getByRole('button', { name: 'Run Backup Now' }).click();
+		await expect(nightly).toContainText(/Last run .*Backed up curation_[\d_-]+\.db, traffic_[\d_-]+\.db\./);
 		await expect(page.getByTestId('backup-list')).toContainText(/traffic_\d{4}-\d{2}-\d{2}_/);
 	});
 
