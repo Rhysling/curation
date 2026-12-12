@@ -30,6 +30,12 @@ const liveName = (kind: Kind) => `${kind}.db`;
 
 export const isBackupName = (name: string): boolean => BACKUP_NAME.test(name);
 
+/** When a backup was taken, from its name (UTC); Invalid Date for other names. */
+export const backupTime = (name: string): Date => {
+	const m = name.match(/_(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})\.db$/);
+	return m ? new Date(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`) : new Date(NaN);
+};
+
 const kindOf = (name: string): Kind | undefined =>
 	(Object.keys(KINDS) as Kind[]).find((k) => name === liveName(k) || (isBackupName(name) && name.startsWith(`${k}_`)));
 

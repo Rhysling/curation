@@ -78,6 +78,28 @@ export const restoreBackup = (name: string) =>
 export const deleteBackup = (name: string) => request<BackupFile[]>('DELETE', `/backups/${encodeURIComponent(name)}`);
 export const backupDownloadUrl = (name: string) => `${BASE}/backups/${encodeURIComponent(name)}/download`;
 
+// ---- Nightly / off-site backups ----
+
+export type BackupRun = {
+	at: string;
+	ok: boolean;
+	offsite: boolean;
+	message: string;
+};
+export type OffsiteInfo = {
+	configured: boolean;
+	lastRun: BackupRun | null;
+	backups: { name: string; size: number }[];
+	error: string;
+};
+
+export const getOffsite = () => request<OffsiteInfo>('GET', '/offsite');
+export const runBackupNow = () => request<BackupRun>('POST', '/offsite/run');
+export const restoreOffsiteBackup = (name: string) =>
+	request<BackupFile[]>('POST', `/offsite/${encodeURIComponent(name)}/restore`);
+export const restoreMissingPics = () => request<{ restored: number }>('POST', '/offsite/restore-pics');
+export const offsiteDownloadUrl = (name: string) => `${BASE}/offsite/${encodeURIComponent(name)}/download`;
+
 // ---- Traffic reports ----
 
 const rangeQuery = (r: TrafficRange, extra: Record<string, string> = {}) =>
