@@ -1,6 +1,6 @@
 # Migration plan: CurationFront + CurationBack → one SvelteKit app on Fly.io
 
-Status: **approved 2026-12-11**. Phase 1 (scaffold) done; old SPA moved to `legacy/` as the porting reference until Phase 8.
+Status: **approved 2026-12-11**. Phases 1 (scaffold) and 2 (data layer, auth) done; old SPA moved to `legacy/` as the porting reference until Phase 8.
 Branch: `migration/sveltekit` (from `feature/app-styles`).
 
 ## Goal
@@ -18,7 +18,7 @@ SvelteKit 3 / TypeScript app hosted on Fly.io, keeping the current look, feature
 | Database | Keep SQLite and the existing schema — `curation.db` and `traffic.db` copy over unchanged. Access via `better-sqlite3` + Drizzle (schema declared to match the existing tables, no data conversion). WAL mode on (Azure network share no longer applies) |
 | Images | On the Fly volume (`/data/pics`), served at `/pics/<file>` as today. ~80 files / 32 MB — object storage not warranted |
 | Thumbnails | Generated with `sharp` on upload (and backfilled once): WebP at two widths, stored under `/data/pics/.thumbs/`. Originals kept for zoom/download |
-| Auth | httpOnly, Secure, SameSite=Lax session cookie (signed JWT or DB session id) replacing the localStorage bearer token. Existing BCrypt "enhanced" hashes verified in Node (SHA-384 pre-hash → bcrypt) so current passwords keep working — verified against a real hash before cutover |
+| Auth | httpOnly, Secure, SameSite=Lax session cookie (HMAC-signed user id + expiry, bound to the password hash; no session table) replacing the localStorage bearer token. Existing BCrypt "enhanced" hashes verified in Node (SHA-384 pre-hash → bcrypt) so current passwords keep working — verified against hashes from the real .NET library (unit test) |
 | Users | Admin-only creation; public `Register` removed |
 | Traffic | Keep, including existing `traffic.db` history. Same cookieless design, daily-salt visitor hash, retention job, per-IP rate limit |
 | Testing page | Kept (re-pointed at the new server endpoints) |
@@ -77,7 +77,7 @@ Rules for the port:
 3. **Public pages** — Curation (carousel, keyword filter/autocomplete, sort, modal zoom), Picture (SSR with title + Open Graph tags), RSS, `/pics` serving, thumbnails.
 4. **Admin** — AdminPics (CRUD, upload with native drag-and-drop, rename, audit/clean/resequence/remove-missing), Curation2, Admin tabs (Users / Databases / Keywords), Testing.
 5. **Traffic** — collector endpoint, beacons (same-origin, no CORS workaround), reports, Traffic page and charts, housekeeping.
-6. **Ops** — R2 backups, restore runbook, Fly deploy to `polson.fly.dev`, full test pass against copied production data.
+6. **Ops** — R2 backups, restore runbook, `fly secrets set SESSION_SECRET=...`, create volume `polson_data`, Fly deploy to `polson.fly.dev`, full test pass against copied production data.
 7. **Cutover** — see below.
 8. **Docs & cleanup** — rewrite CLAUDE.md/README for the single app, archive CurationBack, retire Azure.
 

@@ -6,15 +6,15 @@
 	let { children }: LayoutProps = $props();
 </script>
 
-<main>
-	<div class="page">
+<div class="app">
+	<main class="page">
 		{@render children()}
-	</div>
+	</main>
 	<Footer />
-</main>
+</div>
 
 <style>
-	main {
+	.app {
 		height: 99.9vh; /* fallback for browsers without dvh */
 		height: 99.9dvh; /* tracks the visible viewport on iOS Safari */
 		display: grid;

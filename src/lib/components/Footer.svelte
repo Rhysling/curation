@@ -1,5 +1,16 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import SignIn from './SignIn.svelte';
+
 	const yr = new Date().getFullYear();
+
+	let isSignInOpen = $state(false);
+	let displayName = $derived(page.data.user?.fullName || page.data.user?.email || 'Sign In');
+
+	const openSignIn = (e: MouseEvent) => {
+		e.preventDefault();
+		isSignInOpen = true;
+	};
 </script>
 
 <footer>
@@ -7,7 +18,11 @@
 	<a href="/">Polson Company</a>
 	|
 	<a href="/api/pictures/Rss" target="_blank" rel="noopener noreferrer">RSS</a>
+	|
+	<a href="/" onclick={openSignIn}>{displayName}</a>
 </footer>
+
+<SignIn bind:isOpen={isSignInOpen} />
 
 <style>
 	footer {

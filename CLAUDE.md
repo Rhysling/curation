@@ -20,6 +20,21 @@ The repo is being rebuilt as one SvelteKit app replacing this SPA and the .NET b
 - `#lib/...` (package.json `imports`) replaces `$lib`; import TS files **with** the extension: `import { x } from '#lib/nav.ts'`.
 - Env vars are declared in `src/env.ts` with `defineEnvVars` and imported from `$app/env/private` / `$app/env/public` (no `$env/*` modules). `$app/env` gives `browser`/`dev`/`building`.
 
+- Hook types (`Handle` etc.) come from `@sveltejs/kit/hooks`, not `@sveltejs/kit`.
+- `goto()` to a URL with no matching route throws `navigation_route_missing` (no full-page fallback).
+- The CSRF origin check also covers body-less POSTs, so a server run outside Fly needs `ORIGIN` set (e2e does this) or every `fetch(..., { method: 'POST' })` without a JSON body gets 403.
+- The build validates `src/env.ts`: required non-static vars need a value at build time (the Dockerfile passes a placeholder `SESSION_SECRET`; non-static values are read at startup, never inlined).
+
+**Data:** `#lib/server/db/` — `better-sqlite3` + Drizzle over the existing `curation.db` tables (PascalCase columns, no Drizzle migrations; `schema.sql` is the matching DDL for empty/test DBs). `getDb()` opens `DATA_DIR/curation.db` lazily and sets WAL. Dev: `.env` holds `SESSION_SECRET` (see `.env.example`).
+
+**Auth:** `#lib/server/auth/`.
+- Passwords: `password.ts` is compatible with BCrypt.Net-Next `EnhancedHashPassword` (SHA-384 → base64 → bcrypt, cost 13), so existing hashes verify and new ones work in the old back end too. Vectors from the real .NET library are in `password.test.ts`.
+- Session: httpOnly SameSite=Lax cookie `session` = `<userId>.<expiresAt>.<HMAC>` (10 days). The HMAC covers the user's current `PwHash`, so a password change ends other sessions. No session table; `hooks.server.ts` re-reads the user each request (disabled/deleted/demoted take effect at once) and sets `locals.user` (`App.SessionUser`, never the hash). Root layout passes it as `page.data.user`.
+- Login: `POST /api/auth/login` `{ email, pw }` (emails case-insensitive; disabled, deleted and password-less users refused with the same message; 10 failures per email per 15 min → 429). `POST /api/auth/logout`. UI: `SignIn.svelte` modal from the footer; sign-out does a full page load to `/curation`.
+- **Admin-only = put it in `src/routes/(admin)/`.** `hooks.server.ts` guards the whole group (pages redirect Home, `/api/...` gets 403), covering pages, actions and `+server` endpoints. Signed-in-only endpoints outside the group check `locals.user` themselves (see `api/test/secured`).
+
+**E2E:** `playwright.config.ts` seeds a throwaway DB (`e2e/seed.ts` → `e2e/.data/`, users in `e2e/test-users.ts`), builds, and runs `node build` on port 4173 with test env vars.
+
 **Styling:** plain CSS in `src/lib/styles/` (`global.css` imports `colors.css` and `buttons.css`), loaded from `routes/+layout.svelte`. Native nesting; the small-screen breakpoint is hard-coded `max-width: 700px`.
 
 **Deploy:** Fly app `polson` (region `sjc`), one always-on machine, volume `polson_data` at `/data`. Runtime env (`DATA_DIR`, `BODY_SIZE_LIMIT`, `PROTOCOL_HEADER`) is in `fly.toml`. Health check: `GET /healthz`.

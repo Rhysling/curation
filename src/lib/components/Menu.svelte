@@ -2,8 +2,7 @@
 	import { page } from '$app/state';
 	import { getMenuRoutes } from '#lib/nav.ts';
 
-	// Admin routes are added once sign-in exists (Phase 2).
-	let menuRoutes = $derived(getMenuRoutes(false));
+	let menuRoutes = $derived(getMenuRoutes(page.data.user?.isAdmin ?? false));
 </script>
 
 <nav class="menu">
