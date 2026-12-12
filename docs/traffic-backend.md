@@ -1,5 +1,13 @@
 # Task: Add cookieless traffic analytics to the backend (.NET 10, SQLite)
 
+> **Status (migration, Phase 5):** this brief was written for the .NET back end, which implemented it. The SvelteKit app now implements the same contract in `src/lib/server/traffic/` and keeps its data format, so the old `traffic.db` carries over. Differences from the text below:
+> - The collect URL is unchanged (`POST /api/Traffic/Collect`, any letter case). Beacons are now same-origin. SvelteKit's CSRF check answers **403** (not 204) to a text/plain POST whose `Origin` is missing or another site's, so the curl examples in §8 need `-H "Origin: <site>"`.
+> - The report endpoints moved to `/api/admin/traffic/{summary,timeseries,breakdown,realtime}` (same parameters and responses), behind the app's admin guard.
+> - UA parsing uses the same uap-core regexes as UAParser (the `uap-core` npm package), so browser and OS names match.
+> - The client IP comes from `CF-Connecting-IP` (Cloudflare), then `Fly-Client-IP`, then the socket. The rate limit also has a global cap (3,000/min).
+> - WAL is on (Fly's volume is a local disk). `traffic.db` is part of Admin → Databases backups.
+> - Housekeeping runs from `hooks.server.ts` `init`: 30 s after start, then every 24 h.
+
 This file is a self-contained brief for building the server side of traffic analytics in this .NET 10 backend. The front end (CurationFront, Svelte) is **already built and deployed against the contract below**, so the contract is fixed.
 - If something in this backend makes part of the contract impossible, stop and ask. Don't change the contract on your own.
 - If anything is unclear, ask before guessing.

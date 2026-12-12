@@ -1,8 +1,15 @@
 import { error, redirect } from '@sveltejs/kit';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { building } from '$app/env';
 import { getDb } from '#lib/server/db/index.ts';
 import { getSessionUser } from '#lib/server/auth/session.ts';
 import { isAdminRoute } from '#lib/server/auth/access.ts';
+import { startHousekeeping } from '#lib/server/traffic/housekeeping.ts';
+
+/** Daily traffic clean-up (old salts, expired events). */
+export const init: ServerInit = () => {
+	if (!building) startHousekeeping();
+};
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.user = getSessionUser(event.cookies, getDb);

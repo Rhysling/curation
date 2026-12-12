@@ -1,6 +1,6 @@
 # Migration plan: CurationFront + CurationBack → one SvelteKit app on Fly.io
 
-Status: **approved 2026-12-11**. Phases 1 (scaffold), 2 (data layer, auth), 3 (public pages) and 4 (admin) done; old SPA moved to `legacy/` as the porting reference until Phase 8.
+Status: **approved 2026-12-11**. Phases 1 (scaffold), 2 (data layer, auth), 3 (public pages), 4 (admin) and 5 (traffic) done; old SPA moved to `legacy/` as the porting reference until Phase 8.
 Branch: `migration/sveltekit` (from `feature/app-styles`).
 
 ## Goal

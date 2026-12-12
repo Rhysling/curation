@@ -1,4 +1,4 @@
-import { RSS_PATH } from '#lib/rss-path.ts';
+import { RSS_PATH } from '#lib/legacy-paths.ts';
 import { getSlug, picUrl, type PublicPicture } from '#lib/pictures.ts';
 
 /*

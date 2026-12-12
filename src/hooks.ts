@@ -1,10 +1,8 @@
 import type { Reroute } from '@sveltejs/kit/hooks';
-import { RSS_PATH } from '#lib/rss-path.ts';
+import { LEGACY_PATHS } from '#lib/legacy-paths.ts';
 
-/**
- * The .NET back end's routes ignored letter case, and the old footer linked /api/Pictures/Rss,
- * so feed subscribers may use any casing. Route them all to the one RSS endpoint.
- */
+/** The .NET back end's routes ignored letter case: route any casing of its kept URLs to the one endpoint. */
 export const reroute: Reroute = ({ url }) => {
-	if (url.pathname.toLowerCase() === RSS_PATH.toLowerCase()) return RSS_PATH;
+	const lower = url.pathname.toLowerCase();
+	return LEGACY_PATHS.find((p) => p.toLowerCase() === lower);
 };

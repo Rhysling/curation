@@ -37,14 +37,29 @@ The repo is being rebuilt as one SvelteKit app replacing this SPA and the .NET b
 
 **Images:** `/pics/<file>` serves any file in `DATA_DIR/pics` (`pic-files.ts`: name validation, ETag/304, 1 h cache — files can be replaced under the same name). `/thumbs/<480|1200>/<file>.webp` (`thumbs.ts`) makes WebP thumbnails with sharp on first request into `DATA_DIR/thumbs/`, remade when the original is newer; `deleteThumbs(fileName)` after a rename/replace/delete.
 
-**RSS:** `GET /api/pictures/Rss` (`rss.ts`), the old URL; `src/hooks.ts` `reroute` accepts any letter case (ASP.NET routes ignored case). Item link/guid must stay `<origin>/curation?p=<slug>` or feed readers re-show old items.
+**RSS:** `GET /api/pictures/Rss` (`rss.ts`), the old URL; `src/hooks.ts` `reroute` accepts any letter case for the kept old URLs in `#lib/legacy-paths.ts` (ASP.NET routes ignored case). Item link/guid must stay `<origin>/curation?p=<slug>` or feed readers re-show old items.
 
 **Curation page:** state (`kw`, `p`, `newest`) is read from the URL once and written back with `goto(url, { shallow: true, replace: true })`; the server load doesn't read the query, so these never reload data. **Gotcha:** after Back, `page.url` is the URL the history entry was first loaded with, not the shallow-updated one — read `location` in the browser (see the `initial` block). Newest-first is a `newestFirst` cookie (so SSR renders it), carried over once from the old SPA's `localStorage.userSettings`. The carousel's index is bindable (page owns it); it captures the pointer only after a 10 px swipe so clicks reach the slide. `/curation?p=` and `/picture?p=` render Open Graph tags server-side.
 
 **Admin (Phase 4):** pages `(admin)/admin-pics` (`?pid=` scrolls to a row), `(admin)/curation2`, `(admin)/admin` (`?tab=users|dbs|keywords`); components in `#lib/components/admin/`. Admins also get an "Edit" link in the Curation info bar (`EditPicModal`, loads the admin record when mounted; a soft-deleted picture stays on screen until reload, a destroyed one is removed).
 - API: `src/routes/(admin)/api/admin/` — pictures (`GET`/`POST` save, `[id]` `GET`/`DELETE`, `upload` multipart `file` + `picture` JSON, `audit`, `clean`, `resequence`, `remove-missing`), users (`GET`/`POST`, `[id]` `DELETE`, `[id]/password`), backups (`GET`/`POST`, `[name]` `DELETE`, `[name]/restore`, `[name]/download`). Handlers wrap logic in `adminJson()` (`#lib/server/admin/http.ts`): throw `InputError` for a 400 `{ message }` shown to the admin. Browser side: `#lib/admin/api.ts` (throws `Error` with that message; `tryAdmin()` alerts it).
 - Logic in `#lib/server/admin/` (`pictures.ts`, `users.ts`, `backups.ts`); validation shared by UI and server in `#lib/admin/validation.ts`. The server is authoritative: unique slugs (case-insensitive), rename only if the file exists and the target doesn't, uploads must really be JPEG/PNG/GIF matching the extension, the uploaded file's sanitized name becomes `FileName`, `Ts` = now on upload, files/thumbs are removed when no row uses them. Admins can't disable, delete, demote or destroy themselves; changing your own password re-issues your cookie.
-- Backups: `VACUUM INTO DATA_DIR/backups/curation_yyyy-MM-dd_HH-mm-ss.db` (UTC). Restore takes a safety backup, `closeDb()`s, removes `-wal`/`-shm`, copies the file; `getDb()` reopens it. Downloading `curation.db` sends a fresh snapshot.
+- Backups: `VACUUM INTO DATA_DIR/backups/<curation|traffic>_yyyy-MM-dd_HH-mm-ss.db` (UTC); Backup Db does both. Restore takes a safety backup, closes that DB (`closeDb()` / `closeTrafficDb()`), removes `-wal`/`-shm`, copies the file; `getDb()` reopens it. Downloading `curation.db` sends a fresh snapshot.
+
+**Traffic (Phase 5):** cookieless analytics; contract in [docs/traffic-backend.md](docs/traffic-backend.md) (see its status note).
+- Browser: `#lib/tracker.ts`, called from the root layout's `afterNavigate`. It skips shallow navigations, because SvelteKit 3 reports shallow `goto` to navigation hooks with `shallow: true`. Nothing is sent for admins or when `navigator.webdriver` is set. Page names come from `page` in `#lib/nav.ts`, matching the old SPA's names.
+- Server: `#lib/server/traffic/`:
+  - `db.ts` opens `DATA_DIR/traffic.db`, creating it if missing (raw better-sqlite3, WAL).
+  - `collector.ts` is the beacon logic. The visitor hash is SHA-256(daily salt + site + IP + UA), upper-case hex, first 32 characters, the same as .NET.
+  - `user-agent.ts` uses the uap-core regexes.
+  - `reports.ts`, `params.ts`, `housekeeping.ts`.
+  - `client-ip.ts` reads `CF-Connecting-IP`, then `Fly-Client-IP`.
+- Endpoints:
+  - `POST /api/Traffic/Collect`: always 204. It reads a text/plain body of at most 4 KB and is rate-limited.
+  - Reports under `(admin)/api/admin/traffic/`.
+- The page is `(admin)/traffic` (`?tab=`, `?range=`). Its charts are hand-rolled SVG in `#lib/components/traffic/`.
+- **Gotcha:** better-sqlite3 binds JS numbers as REAL, so integer division in SQL needs `CAST(@x AS INTEGER)`.
+- E2E (`traffic.e2e.ts`) gets real beacons by redefining `navigator.webdriver` in its own browser context.
 
 **E2E:** `playwright.config.ts` seeds a throwaway data folder (`e2e/seed.ts` → `e2e/.data/`: DB plus generated images; users and pictures in `e2e/test-data.ts`), builds, and runs `node build` on port 4173 with test env vars. The root layout sets `html[data-hydrated]` on mount; wait for it before clicking (clicks before hydration are lost) — use `open()` / `signIn()` / `signInQuietly()` from `e2e/helpers.ts`. Two projects: `main`, then `admin` (`admin.e2e.ts`, one worker) because admin tests change the shared seeded data. A body-less POST from Playwright's `request` needs an `origin` header (CSRF check).
 

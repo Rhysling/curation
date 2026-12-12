@@ -4,6 +4,7 @@ import type Database from 'better-sqlite3';
 import type { BackupFile } from '#lib/admin/types.ts';
 import { dataDir } from '../config.ts';
 import { closeDb, getDb } from '../db/index.ts';
+import { closeTrafficDb, getTrafficDb } from '../traffic/db.ts';
 import { InputError } from './http.ts';
 
 /*
@@ -12,13 +13,16 @@ import { InputError } from './http.ts';
 	replace the live file. The file name's prefix picks the database. Phase 6 adds off-site copies.
 */
 
-type Kind = 'curation';
+type Kind = 'curation' | 'traffic';
 
 const KINDS: Record<Kind, { client: () => Database.Database; close: () => void }> = {
-	curation: { client: () => getDb().$client, close: closeDb }
+	curation: { client: () => getDb().$client, close: closeDb },
+	traffic: { client: getTrafficDb, close: closeTrafficDb }
 };
 
-const BACKUP_NAME = /^(curation)_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.db$/;
+export const DB_KINDS = Object.keys(KINDS) as Kind[];
+
+const BACKUP_NAME = /^(curation|traffic)_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.db$/;
 
 export const backupsDir = (): string => path.join(dataDir(), 'backups');
 const liveFile = (kind: Kind) => path.join(dataDir(), `${kind}.db`);

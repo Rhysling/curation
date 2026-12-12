@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import SignIn from './SignIn.svelte';
-	import { RSS_PATH } from '#lib/rss-path.ts';
+	import { RSS_PATH } from '#lib/legacy-paths.ts';
 
 	const yr = new Date().getFullYear();
 

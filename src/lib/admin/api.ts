@@ -1,3 +1,12 @@
+import type {
+	TrafficBreakdownRow,
+	TrafficDimension,
+	TrafficInterval,
+	TrafficPoint,
+	TrafficRange,
+	TrafficRealtime,
+	TrafficSummary
+} from '#lib/traffic/types.ts';
 import type { AdminPicture, AdminUser, AuditList, BackupFile } from './types.ts';
 
 /*
@@ -68,6 +77,18 @@ export const restoreBackup = (name: string) =>
 	request<BackupFile[]>('POST', `/backups/${encodeURIComponent(name)}/restore`);
 export const deleteBackup = (name: string) => request<BackupFile[]>('DELETE', `/backups/${encodeURIComponent(name)}`);
 export const backupDownloadUrl = (name: string) => `${BASE}/backups/${encodeURIComponent(name)}/download`;
+
+// ---- Traffic reports ----
+
+const rangeQuery = (r: TrafficRange, extra: Record<string, string> = {}) =>
+	new URLSearchParams({ from: String(r.from), to: String(r.to), tzOffsetMin: String(r.tzOffsetMin), ...extra });
+
+export const getTrafficSummary = (r: TrafficRange) => request<TrafficSummary>('GET', `/traffic/summary?${rangeQuery(r)}`);
+export const getTrafficTimeSeries = (r: TrafficRange, interval: TrafficInterval) =>
+	request<TrafficPoint[]>('GET', `/traffic/timeseries?${rangeQuery(r, { interval })}`);
+export const getTrafficBreakdown = (r: TrafficRange, dimension: TrafficDimension, limit = 50) =>
+	request<TrafficBreakdownRow[]>('GET', `/traffic/breakdown?${rangeQuery(r, { dimension, limit: String(limit) })}`);
+export const getTrafficRealtime = () => request<TrafficRealtime>('GET', '/traffic/realtime');
 
 /** Runs an admin call; on failure shows its message (alert) and returns undefined. */
 export const tryAdmin = async <T>(fn: () => Promise<T>): Promise<{ value: T } | undefined> => {
