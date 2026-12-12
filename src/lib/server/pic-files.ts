@@ -2,8 +2,8 @@ import { createReadStream } from 'node:fs';
 import { access, mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { IMAGE_EXTENSIONS } from '#lib/pictures.ts';
 import { picsDir } from './config.ts';
+import { isValidPicFileName } from './pic-names.ts';
 
 const CONTENT_TYPES: Record<string, string> = {
 	'.jpg': 'image/jpeg',
@@ -13,12 +13,7 @@ const CONTENT_TYPES: Record<string, string> = {
 	'.webp': 'image/webp'
 };
 
-/** A bare image file name: no path parts, not hidden, allowed extension. */
-export const isValidPicFileName = (fileName: string): boolean =>
-	!!fileName &&
-	!fileName.startsWith('.') &&
-	!/[/\\\0]/.test(fileName) &&
-	(IMAGE_EXTENSIONS as readonly string[]).includes(path.extname(fileName).toLowerCase());
+export { isValidPicFileName };
 
 /** Absolute path of a picture in the pics folder, or null if the name is not acceptable. */
 export const picPath = (fileName: string): string | null => {

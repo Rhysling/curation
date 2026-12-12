@@ -84,8 +84,8 @@ Rules for the port:
 ## Data migration
 
 1. Admin: download production `curation.db` and `traffic.db` (existing Databases tab) and the `wwwroot/pics` folder.
-2. One-off script: set WAL, add any new columns/indexes, generate thumbnails, verify picture count and that every record has a file.
-3. Upload to the Fly volume (`fly ssh sftp`), restart, smoke test.
+2. `npm run data:prepare -- <folder> [--fix]` (`scripts/prepare-data.ts`): set WAL, check schema (no new columns were needed), file presence with exact letter case, keywords, slugs and an admin login.
+3. Upload to the Fly volume (`fly ssh sftp`), restart, then `--warm https://polson.fly.dev` to make the thumbnails, and smoke test. Steps: [runbook.md](runbook.md) "Loading production data".
 
 ## Cutover
 

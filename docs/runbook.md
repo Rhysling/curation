@@ -84,6 +84,42 @@ Start from the newest copy kept off Fly:
 - **Databases:** Admin → Databases → Download on the live `curation.db` (sends a fresh snapshot) and `traffic.db`, or on any backup row.
 - **Pictures:** `fly ssh sftp get` each new picture from `/data/pics/` to your computer. Pictures change rarely, so this is only needed after uploads.
 
+## Loading production data
+
+Used for the first load onto Fly (and again for the final copy at cutover).
+
+1. **Get a copy** of the old site's data into an empty folder, e.g. `D:\polson-import\`:
+   - Admin → Databases on the old site: download `curation.db` and `traffic.db`.
+   - The old site's `wwwroot/pics` folder, as `pics\`.
+2. **Check it** (from the repo; this changes the copy, so never point it at `data\` or the only copy):
+   ```sh
+   npm run data:prepare -- D:/polson-import
+   ```
+   It switches both DBs to WAL and folds their logs in. It checks that:
+   - the tables and columns are the ones the app reads, and each DB passes `integrity_check`;
+   - every picture's file exists with exactly that letter case (Linux on Fly is case-sensitive, Azure was not);
+   - keywords are valid JSON, no two pictures share a slug, and there is an admin who can sign in.
+
+   **Errors** would break the site and must be fixed. **Warnings** are for you to judge, e.g. unused files, which Admin Pics → Clean List adds later. Run again with `--fix` to rename files to the case the DB uses and to flag pictures whose file is gone as IsMissing (hidden). It exits 1 while errors remain.
+3. **Upload and swap** (bash, from the folder above; Windows has `tar`):
+   ```sh
+   tar -cf polson-data.tar curation.db traffic.db pics
+   fly ssh sftp shell -a polson
+   » put polson-data.tar /data/import.tar
+   fly ssh console -a polson -C "sh -c 'cd /data && mkdir import && tar -xf import.tar -C import && rm -rf pics thumbs curation.db* traffic.db* && mv import/* . && rmdir import && rm import.tar'"
+   fly machine restart <machine-id> -a polson
+   ```
+   Restart right after the swap. The running app still holds the old `traffic.db` open, and the restart makes it open the new files.
+
+   **At cutover**, take a safety copy first: Admin → Databases → Backup Db, then download both files.
+4. **Warm the thumbnails** so the first visitors don't wait for them:
+   ```sh
+   npm run data:prepare -- D:/polson-import --warm https://polson.fly.dev
+   ```
+5. **Smoke test:**
+   - Curation, Picture and RSS load.
+   - Sign in, then check Admin Pics → Check Pics (no missing files) and the Traffic page.
+
 ## Setup (once)
 
 ```sh

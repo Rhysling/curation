@@ -21,7 +21,8 @@
 		"test": "vitest",
 		"test:run": "vitest --run",
 		"test:e2e": "playwright test",
-		"test:e2e:headed": "playwright test --headed"
+		"test:e2e:headed": "playwright test --headed",
+		"data:prepare": "node scripts/prepare-data.ts"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.66.0",
