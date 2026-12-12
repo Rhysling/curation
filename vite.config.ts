@@ -1,17 +1,36 @@
 import { defineConfig } from 'vitest/config';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
+import adapter from '@sveltejs/adapter-node';
+import { sveltekit } from '@sveltejs/kit/vite';
 
-// https://vite.dev/config/
 export default defineConfig({
-	plugins: [svelte()],
+	plugins: [
+		sveltekit({
+			compilerOptions: {
+				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
+				runes: ({ filename }) =>
+					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+			},
+			adapter: adapter()
+		})
+	],
 	server: {
-		port: 5050
+		port: 5050,
+		strictPort: true,
+		// legacy/ is the old SPA kept as a porting reference; don't watch or serve it.
+		watch: { ignored: ['**/legacy/**', '**/data/**'] }
 	},
 	test: {
-		environment: 'jsdom',
-		globals: true,
-		// The default pool fails every suite here ("Vitest failed to find the current
-		// suite") with vitest 5.1.1 on Node 24; the vm pool works.
-		pool: 'vmThreads',
+		expect: { requireAssertions: true },
+		projects: [
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'server',
+					environment: 'node',
+					include: ['src/**/*.{test,spec}.{js,ts}'],
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+				}
+			}
+		]
 	}
 });

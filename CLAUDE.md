@@ -2,9 +2,35 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Migration in progress (branch `migration/sveltekit`)
+
+The repo is being rebuilt as one SvelteKit app replacing this SPA and the .NET back end (`D:\aa-dev\AppDev\CurationBack`, readable from the shell). Plan and phases: [docs/migration-plan.md](docs/migration-plan.md). This section will replace the rest of the file in Phase 8.
+
+**Layout:** the new app is at the repo root (`src/`, `static/`, `e2e/`, `vite.config.ts`, `Dockerfile`, `fly.toml`). The old SPA was moved unchanged to [legacy/](legacy/) as the porting reference; everything below "Legacy SPA" describes it, with paths relative to `legacy/`. `data/` (gitignored) is the local copy of the Fly volume: `curation.db`, `traffic.db`, `pics/`.
+
+**Commands (new app):**
+- `npm run dev` — dev server on port 5050
+- `npm run build` / `npm run preview` / `npm start` (runs `build/` with Node)
+- `npm run check` — `svelte-kit sync` + `svelte-check`
+- `npm run test` / `npm run test:run` — Vitest unit tests (`src/**/*.test.ts`)
+- `npm run test:e2e` / `npm run test:e2e:headed` — Playwright tests in `e2e/`; builds and serves on port 4173 itself; uses installed Chrome (`channel: 'chrome'`), no browser download
+
+**SvelteKit 3 specifics:**
+- No `svelte.config.js`: kit options (adapter etc.) go in `sveltekit({...})` in `vite.config.ts`.
+- `#lib/...` (package.json `imports`) replaces `$lib`; import TS files **with** the extension: `import { x } from '#lib/nav.ts'`.
+- Env vars are declared in `src/env.ts` with `defineEnvVars` and imported from `$app/env/private` / `$app/env/public` (no `$env/*` modules). `$app/env` gives `browser`/`dev`/`building`.
+
+**Styling:** plain CSS in `src/lib/styles/` (`global.css` imports `colors.css` and `buttons.css`), loaded from `routes/+layout.svelte`. Native nesting; the small-screen breakpoint is hard-coded `max-width: 700px`.
+
+**Deploy:** Fly app `polson` (region `sjc`), one always-on machine, volume `polson_data` at `/data`. Runtime env (`DATA_DIR`, `BODY_SIZE_LIMIT`, `PROTOCOL_HEADER`) is in `fly.toml`. Health check: `GET /healthz`.
+
+---
+
+# Legacy SPA (in `legacy/`)
+
 ## Commands
 
-All commands run from the repo root (where `package.json` lives):
+All commands run from `legacy/` (where its `package.json` lives):
 
 - `npm run dev` — start dev server on port 5050
 - `npm run build` — production build (`vite build` → `node bust.js`)

@@ -1,0 +1,88 @@
+a.button,
+button {
+	display: inline-grid;
+	place-items: center;
+	margin: 0 1rem;
+	padding: 0.5rem 1rem;
+	background-color: var(--main-color);
+	color: #fff;
+	border: 1px solid var(--dark-color);
+	border-radius: 4px;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: bold;
+	line-height: inherit;
+	text-decoration: none;
+	cursor: pointer;
+
+	&:hover {
+		color: #fff;
+		background-color: var(--main-darker);
+		text-decoration: none;
+	}
+
+	&:visited {
+		color: #fff;
+	}
+
+	&:not(:disabled):hover,
+	&:not(:disabled):focus {
+		background-image: linear-gradient(transparent, rgba(0, 0, 0, 0.05) 40%, rgba(0, 0, 0, 0.1));
+	}
+
+	&:not(:disabled):focus {
+		outline: 2px solid var(--dark-color);
+	}
+
+	/* A link styled as a button marks the current page with aria-current. */
+	&:disabled,
+	&[aria-current='page'] {
+		color: hsl(from var(--body-text) h s calc(l + 50));
+		background-color: var(--gray-lighter);
+		background-image: none;
+		outline: 1px solid hsl(from var(--body-text) h s calc(l + 30));
+		cursor: default;
+	}
+
+	&.primary {
+		font-size: 120%;
+	}
+
+	&.secondary {
+		color: #fff;
+		background-color: var(--main-lighter);
+		border: 1px solid hsl(from var(--dark-color) h s calc(l + 25));
+
+		&:hover {
+			background-color: var(--main-color);
+		}
+	}
+
+	&.success {
+		color: var(--color-success-text);
+		background-color: var(--color-success-bg);
+		border: 1px solid hsl(from var(--color-success) h s calc(l + 25));
+
+		&:hover {
+			background-color: hsl(from var(--color-success-bg) h s calc(l - 10));
+		}
+	}
+
+	&.narrow {
+		font-size: 90%;
+		padding: 0.25em 2em;
+	}
+
+	&.small {
+		font-size: 70%;
+		padding: 0.25em 0.5em;
+	}
+
+	/* Variants keep the shared disabled look. */
+	&.secondary:disabled,
+	&.success:disabled,
+	&.narrow:disabled {
+		color: hsl(from var(--body-text) h s calc(l + 50));
+		background-color: var(--gray-lighter);
+	}
+}
