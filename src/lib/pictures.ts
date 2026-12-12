@@ -1,0 +1,48 @@
+/*
+	Picture helpers shared by server and browser: slugs, image URLs, ordering, keyword filtering.
+*/
+
+/** A picture as the public pages see it (no admin flags). */
+export type PublicPicture = {
+	id: number;
+	fileName: string;
+	seq: number;
+	ts: number;
+	title: string | null;
+	description: string | null;
+	keywords: string[];
+	link: string | null;
+};
+
+export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif'] as const;
+
+/**
+ * A picture's slug is its file name minus the extension; the `p` query param uses it.
+ * Always match slugs exactly — a prefix match makes "cuisine" resolve to "cuisine-popularity.png".
+ */
+export const getSlug = (fileName: string): string => {
+	const ixp = fileName.lastIndexOf('.');
+	return ixp > 0 ? fileName.substring(0, ixp) : '';
+};
+
+// ---- Image URLs ----
+
+/** Thumbnail widths generated on demand (WebP). The original is used for zoom. */
+export const THUMB_WIDTHS = [480, 1200] as const;
+export type ThumbWidth = (typeof THUMB_WIDTHS)[number];
+
+export const picUrl = (fileName: string): string => `/pics/${encodeURIComponent(fileName)}`;
+
+export const thumbUrl = (fileName: string, width: ThumbWidth): string =>
+	`/thumbs/${width}/${encodeURIComponent(fileName)}.webp`;
+
+export const thumbSrcset = (fileName: string): string =>
+	THUMB_WIDTHS.map((w) => `${thumbUrl(fileName, w)} ${w}w`).join(', ');
+
+// ---- Ordering (returns new arrays) ----
+
+export const orderBySeq = <T extends { seq: number }>(list: T[]): T[] =>
+	[...list].sort((a, b) => a.seq - b.seq);
+
+export const orderByTs = <T extends { ts: number }>(list: T[]): T[] =>
+	[...list].sort((a, b) => b.ts - a.ts);

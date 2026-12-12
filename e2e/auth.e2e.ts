@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { testUsers } from './test-users.ts';
+import { testUsers } from './test-data.ts';
 
 const signIn = async (page: Page, email: string, pw: string) => {
+	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 	await page.getByRole('contentinfo').getByRole('link', { name: 'Sign In' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Sign In' });
 	await dialog.getByLabel('Email').fill(email);
@@ -42,7 +43,7 @@ test('admin signs in, sees admin menu and test values, then signs out', async ({
 	// Sign out: lands on /curation (as the old SPA did) and admin pages are closed again.
 	await page.getByRole('contentinfo').getByRole('link', { name: admin.fullName }).click();
 	await page.getByRole('dialog', { name: 'Sign Out' }).getByRole('button', { name: 'Go' }).click();
-	await expect(page).toHaveURL('/curation');
+	await expect(page).toHaveURL(/\/curation(\?|$)/);
 	await page.goto('/testing');
 	await expect(page).toHaveURL('/');
 });

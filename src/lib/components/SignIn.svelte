@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import Modal from './Modal.svelte';
 
@@ -51,7 +51,7 @@
 			if (res.ok) {
 				reset();
 				isOpen = false;
-				await invalidateAll();
+				await refreshAll();
 			} else {
 				const body = (await res.json().catch(() => null)) as { message?: string } | null;
 				submitMessage = body?.message ?? 'Sign in failed.';

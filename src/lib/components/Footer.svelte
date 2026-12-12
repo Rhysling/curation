@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import SignIn from './SignIn.svelte';
+	import { RSS_PATH } from '#lib/rss-path.ts';
 
 	const yr = new Date().getFullYear();
 
@@ -17,7 +18,7 @@
 	&copy;1885-{yr}
 	<a href="/">Polson Company</a>
 	|
-	<a href="/api/pictures/Rss" target="_blank" rel="noopener noreferrer">RSS</a>
+	<a href={RSS_PATH} target="_blank" rel="noopener noreferrer">RSS</a>
 	|
 	<a href="/" onclick={openSignIn}>{displayName}</a>
 </footer>

@@ -39,7 +39,8 @@
 	"dependencies": {
 		"bcryptjs": "^3.0.3",
 		"better-sqlite3": "^13.2.0",
-		"drizzle-orm": "^0.45.4"
+		"drizzle-orm": "^0.45.4",
+		"sharp": "^0.35.6"
 	},
 	"allowScripts": {
 		"better-sqlite3": false

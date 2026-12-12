@@ -1,9 +1,13 @@
 <script lang="ts">
 	import '#lib/styles/global.css';
+	import { onMount } from 'svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Lets browser tests wait until event handlers are attached.
+	onMount(() => document.documentElement.setAttribute('data-hydrated', ''));
 </script>
 
 <div class="app">

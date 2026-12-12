@@ -1,6 +1,6 @@
 # Migration plan: CurationFront + CurationBack → one SvelteKit app on Fly.io
 
-Status: **approved 2026-12-11**. Phases 1 (scaffold) and 2 (data layer, auth) done; old SPA moved to `legacy/` as the porting reference until Phase 8.
+Status: **approved 2026-12-11**. Phases 1 (scaffold), 2 (data layer, auth) and 3 (public pages) done; old SPA moved to `legacy/` as the porting reference until Phase 8.
 Branch: `migration/sveltekit` (from `feature/app-styles`).
 
 ## Goal
@@ -17,7 +17,7 @@ SvelteKit 3 / TypeScript app hosted on Fly.io, keeping the current look, feature
 | Styling | Plain modern CSS: custom properties (existing `_colors.scss` palette), native nesting, relative color syntax, Svelte scoped styles. Breakpoints hard-coded. No SASS, no Tailwind |
 | Database | Keep SQLite and the existing schema — `curation.db` and `traffic.db` copy over unchanged. Access via `better-sqlite3` + Drizzle (schema declared to match the existing tables, no data conversion). WAL mode on (Azure network share no longer applies) |
 | Images | On the Fly volume (`/data/pics`), served at `/pics/<file>` as today. ~80 files / 32 MB — object storage not warranted |
-| Thumbnails | Generated with `sharp` on upload (and backfilled once): WebP at two widths, stored under `/data/pics/.thumbs/`. Originals kept for zoom/download |
+| Thumbnails | Generated with `sharp` on first request (no backfill needed): WebP at 480 and 1200 px wide, served at `/thumbs/<width>/<file>.webp`, cached under `/data/thumbs/` (derived data, not backed up). Remade when the original is newer. Originals kept for zoom/download |
 | Auth | httpOnly, Secure, SameSite=Lax session cookie (HMAC-signed user id + expiry, bound to the password hash; no session table) replacing the localStorage bearer token. Existing BCrypt "enhanced" hashes verified in Node (SHA-384 pre-hash → bcrypt) so current passwords keep working — verified against hashes from the real .NET library (unit test) |
 | Users | Admin-only creation; public `Register` removed |
 | Traffic | Keep, including existing `traffic.db` history. Same cookieless design, daily-salt visitor hash, retention job, per-IP rate limit |
@@ -32,7 +32,7 @@ SvelteKit 3 / TypeScript app hosted on Fly.io, keeping the current look, feature
 |---|---|
 | `/api/pictures/Rss` | RSS feed, **same URL**. Items keep linking to `/pics/<file>` and `/picture?p=<slug>` |
 | `/pics/<file>` | Original images (RSS enclosures and external links) |
-| `/curation`, `/picture?p=<slug>` | Public pages; `?p=` and `kw` query params unchanged |
+| `/curation`, `/picture?p=<slug>` | Public pages; `p`, `kw` and `newest` query params unchanged |
 | Admin pages | `/admin?tab=`, `/traffic?tab=&range=`, AdminPics, Curation2, Testing |
 
 ## Target structure (outline)
@@ -75,7 +75,7 @@ Rules for the port:
 1. **Scaffold** — `sv create`, adapter-node, Vitest, Playwright, CSS base (palette, buttons, layout), Dockerfile/`fly.toml`.
 2. **Data layer** — Drizzle schema over copies of the production DBs; auth (verify existing hashes); session cookie; admin guard.
 3. **Public pages** — Curation (carousel, keyword filter/autocomplete, sort, modal zoom), Picture (SSR with title + Open Graph tags), RSS, `/pics` serving, thumbnails.
-4. **Admin** — AdminPics (CRUD, upload with native drag-and-drop, rename, audit/clean/resequence/remove-missing), Curation2, Admin tabs (Users / Databases / Keywords), Testing.
+4. **Admin** — the admin "Edit" link in the Curation info bar (EditPic modal), AdminPics (CRUD, upload with native drag-and-drop, rename, audit/clean/resequence/remove-missing), Curation2, Admin tabs (Users / Databases / Keywords), Testing.
 5. **Traffic** — collector endpoint, beacons (same-origin, no CORS workaround), reports, Traffic page and charts, housekeeping.
 6. **Ops** — R2 backups, restore runbook, `fly secrets set SESSION_SECRET=...`, create volume `polson_data`, Fly deploy to `polson.fly.dev`, full test pass against copied production data.
 7. **Cutover** — see below.
@@ -102,4 +102,3 @@ absorbs abuse. Cost is the DNS-validated certificate and reading `CF-Connecting-
 
 - Staging: assumed none — `polson.fly.dev` serves as staging before cutover.
 - Audit tools (CleanPics, RemoveMissing, Resequence): assumed kept.
-- Thumbnail widths: proposed 480 px (grid/carousel strip) and 1200 px (carousel/picture view).

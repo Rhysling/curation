@@ -33,7 +33,15 @@ The repo is being rebuilt as one SvelteKit app replacing this SPA and the .NET b
 - Login: `POST /api/auth/login` `{ email, pw }` (emails case-insensitive; disabled, deleted and password-less users refused with the same message; 10 failures per email per 15 min → 429). `POST /api/auth/logout`. UI: `SignIn.svelte` modal from the footer; sign-out does a full page load to `/curation`.
 - **Admin-only = put it in `src/routes/(admin)/`.** `hooks.server.ts` guards the whole group (pages redirect Home, `/api/...` gets 403), covering pages, actions and `+server` endpoints. Signed-in-only endpoints outside the group check `locals.user` themselves (see `api/test/secured`).
 
-**E2E:** `playwright.config.ts` seeds a throwaway DB (`e2e/seed.ts` → `e2e/.data/`, users in `e2e/test-users.ts`), builds, and runs `node build` on port 4173 with test env vars.
+**Pictures (shared, `#lib/pictures.ts`, `#lib/keywords.ts`):** `PublicPicture` type, `getSlug` (file name minus extension; **always match slugs exactly**), image URLs (`picUrl`, `thumbUrl`, `thumbSrcset`), `orderBySeq`/`orderByTs` (return new arrays), keyword matching (`getKeywordsAll` = keywords + file-name parts + title words, lowercase; `filterByKeyword`, `getSuggestions`, `getKeywordsSummary`). Server queries: `#lib/server/pictures.ts` (public = not deleted and not missing, in seq order).
+
+**Images:** `/pics/<file>` serves any file in `DATA_DIR/pics` (`pic-files.ts`: name validation, ETag/304, 1 h cache — files can be replaced under the same name). `/thumbs/<480|1200>/<file>.webp` (`thumbs.ts`) makes WebP thumbnails with sharp on first request into `DATA_DIR/thumbs/`, remade when the original is newer; `deleteThumbs(fileName)` after a rename/replace/delete.
+
+**RSS:** `GET /api/pictures/Rss` (`rss.ts`), the old URL; `src/hooks.ts` `reroute` accepts any letter case (ASP.NET routes ignored case). Item link/guid must stay `<origin>/curation?p=<slug>` or feed readers re-show old items.
+
+**Curation page:** state (`kw`, `p`, `newest`) is read from the URL once and written back with `goto(url, { shallow: true, replace: true })`; the server load doesn't read the query, so these never reload data. **Gotcha:** after Back, `page.url` is the URL the history entry was first loaded with, not the shallow-updated one — read `location` in the browser (see the `initial` block). Newest-first is a `newestFirst` cookie (so SSR renders it), carried over once from the old SPA's `localStorage.userSettings`. The carousel's index is bindable (page owns it); it captures the pointer only after a 10 px swipe so clicks reach the slide. `/curation?p=` and `/picture?p=` render Open Graph tags server-side.
+
+**E2E:** `playwright.config.ts` seeds a throwaway data folder (`e2e/seed.ts` → `e2e/.data/`: DB plus generated images; users and pictures in `e2e/test-data.ts`), builds, and runs `node build` on port 4173 with test env vars. The root layout sets `html[data-hydrated]` on mount; wait for it before clicking (clicks before hydration are lost) — see `open()` in `public.e2e.ts`.
 
 **Styling:** plain CSS in `src/lib/styles/` (`global.css` imports `colors.css` and `buttons.css`), loaded from `routes/+layout.svelte`. Native nesting; the small-screen breakpoint is hard-coded `max-width: 700px`.
 
