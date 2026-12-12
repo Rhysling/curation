@@ -11,7 +11,8 @@
 		currentPic,
 		keyword,
 		setKeyword,
-		keywordsList = []
+		keywordsList = [],
+		onedit
 	}: {
 		ixSlide: number;
 		slideCount: number;
@@ -19,6 +20,8 @@
 		keyword: string;
 		setKeyword: (kw: string) => void;
 		keywordsList?: string[];
+		/** Admins only: opens the picture editor. */
+		onedit?: () => void;
 	} = $props();
 
 	let keywordInput = $state('');
@@ -98,6 +101,16 @@
 			{currentSlug}: {currentPic.keywords.join(',') || '(no keywords)'}
 		{:else}
 			(no picture)
+		{/if}
+		{#if onedit && currentPic}
+			-
+			<a
+				href="/admin-pics?pid={currentPic.id}"
+				onclick={(e) => {
+					e.preventDefault();
+					onedit();
+				}}>Edit</a
+			>
 		{/if}
 		-
 		<a

@@ -28,9 +28,9 @@ screenshots/
 *.log
 
 # Local-only folders
-db/
-tools/
-secrets/
+/db/
+/tools/
+/secrets/
 
 # Editor / OS
 .vscode/*

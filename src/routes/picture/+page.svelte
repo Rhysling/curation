@@ -30,8 +30,8 @@
 	<div class="pic-container">
 		<button class="zoom-btn" onclick={() => (isZoomOpen = true)} title="Click to enlarge">
 			<img
-				src={thumbUrl(pic.fileName, 1200)}
-				srcset={thumbSrcset(pic.fileName)}
+				src={thumbUrl(pic.fileName, 1200, pic.ts)}
+				srcset={thumbSrcset(pic.fileName, pic.ts)}
 				sizes="(max-width: 870px) 92vw, 800px"
 				{alt}
 			/>
@@ -56,7 +56,7 @@
 </div>
 
 {#if isZoomOpen}
-	<ZoomViewer src={picUrl(pic.fileName)} {alt} onclose={() => (isZoomOpen = false)} />
+	<ZoomViewer src={picUrl(pic.fileName, pic.ts)} {alt} onclose={() => (isZoomOpen = false)} />
 {/if}
 
 <style>

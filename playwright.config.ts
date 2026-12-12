@@ -23,5 +23,10 @@ export default defineConfig({
 		baseURL: `http://localhost:${PORT}`,
 		// Use the installed Chrome instead of downloading Playwright's browsers.
 		channel: 'chrome'
-	}
+	},
+	// Admin tests change the shared seeded data, so they run last, one at a time.
+	projects: [
+		{ name: 'main', testIgnore: '**/admin.e2e.ts' },
+		{ name: 'admin', testMatch: '**/admin.e2e.ts', dependencies: ['main'], fullyParallel: false, workers: 1 }
+	]
 });

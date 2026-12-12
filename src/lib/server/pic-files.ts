@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { access, mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { IMAGE_EXTENSIONS } from '#lib/pictures.ts';
@@ -23,7 +23,7 @@ export const isValidPicFileName = (fileName: string): boolean =>
 /** Absolute path of a picture in the pics folder, or null if the name is not acceptable. */
 export const picPath = (fileName: string): string | null => {
 	if (!isValidPicFileName(fileName)) return null;
-	const dir = picsDir();
+	const dir = path.resolve(picsDir());
 	const full = path.resolve(dir, fileName);
 	return path.dirname(full) === dir ? full : null;
 };
@@ -61,4 +61,48 @@ export const fileResponse = async (
 
 	const body = Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>;
 	return new Response(body, { headers });
+};
+
+// ---- Admin file operations (callers validate names first; picPath() refuses bad ones) ----
+
+const requirePath = (fileName: string): string => {
+	const p = picPath(fileName);
+	if (!p) throw new Error(`Invalid picture file name: ${fileName}`);
+	return p;
+};
+
+export const picFileExists = async (fileName: string): Promise<boolean> => {
+	const p = picPath(fileName);
+	return !!p && (await access(p).then(() => true, () => false));
+};
+
+/** Image file names in the pics folder (top level only), sorted. */
+export const listPicFiles = async (): Promise<string[]> => {
+	const entries = await readdir(picsDir(), { withFileTypes: true }).catch(() => []);
+	return entries
+		.filter((e) => e.isFile() && isValidPicFileName(e.name))
+		.map((e) => e.name)
+		.sort();
+};
+
+/** Writes via a temp file and rename, so a half-written upload is never served. Overwrites. */
+export const writePicFile = async (fileName: string, bytes: Uint8Array): Promise<void> => {
+	const dest = requirePath(fileName);
+	await mkdir(picsDir(), { recursive: true });
+	const tmp = path.join(picsDir(), `.upload-${process.pid}-${Date.now()}.tmp`);
+	try {
+		await writeFile(tmp, bytes);
+		await rename(tmp, dest);
+	} catch (e) {
+		await rm(tmp, { force: true });
+		throw e;
+	}
+};
+
+export const renamePicFile = async (from: string, to: string): Promise<void> => {
+	await rename(requirePath(from), requirePath(to));
+};
+
+export const deletePicFile = async (fileName: string): Promise<void> => {
+	await rm(requirePath(fileName), { force: true });
 };

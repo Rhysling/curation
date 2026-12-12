@@ -1,15 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { signIn } from './helpers.ts';
 import { testUsers } from './test-data.ts';
-
-const signIn = async (page: Page, email: string, pw: string) => {
-	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
-	await page.getByRole('contentinfo').getByRole('link', { name: 'Sign In' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Sign In' });
-	await dialog.getByLabel('Email').fill(email);
-	await dialog.getByLabel('Password').fill(pw);
-	await dialog.getByRole('button', { name: 'Go' }).click();
-	return dialog;
-};
 
 test('visitors are sent home from admin pages and refused by admin APIs', async ({ page, request }) => {
 	await page.goto('/testing');

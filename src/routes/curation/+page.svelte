@@ -4,6 +4,8 @@
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import Carousel from '#lib/components/carousel/Carousel.svelte';
+	import type { AdminPicture } from '#lib/admin/types.ts';
+	import EditPicModal from '#lib/components/admin/EditPicModal.svelte';
 	import CurationMenu from '#lib/components/CurationMenu.svelte';
 	import Menu from '#lib/components/Menu.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -42,10 +44,13 @@
 	let isNewestFirst = $state(initial.isNewestFirst);
 	let ixSlide = $state(initial.ix);
 	let isOpenModal = $state(false);
+	let isOpenEdit = $state(false);
 
-	let ordered = $derived(isNewestFirst ? orderByTs(data.pictures) : orderBySeq(data.pictures));
+	// Admin edits update this copy in place (a reload brings back the server's list).
+	let pictures: PublicPicture[] = $derived(data.pictures);
+	let ordered = $derived(isNewestFirst ? orderByTs(pictures) : orderBySeq(pictures));
 	let picList = $derived(filterByKeyword(ordered, keyword));
-	let keywordsList = $derived(getKeywordsList(data.pictures));
+	let keywordsList = $derived(getKeywordsList(pictures));
 	let currentPic: PublicPicture | null = $derived(picList[ixSlide] ?? null);
 
 	const setKeyword = (kw: string) => {
@@ -53,6 +58,17 @@
 		keyword = normalizeKeyword(kw);
 		// A new filter starts at its first match; clearing it stays on the picture being viewed.
 		ixSlide = keyword ? 0 : Math.max(0, picList.findIndex((p) => p.id === previousId));
+	};
+
+	// A picture soft-deleted from here stays on screen until reload (intentional); a destroyed one goes.
+	const onPicSaved = (saved: AdminPicture) => {
+		const { isMissing: _m, isDeleted: _d, isRss: _r, ...pub } = saved;
+		pictures = pictures.map((p) => (p.id === saved.id ? pub : p));
+	};
+
+	const onPicDestroyed = (id: number) => {
+		pictures = pictures.filter((p) => p.id !== id);
+		ixSlide = Math.max(0, Math.min(ixSlide, picList.length - 1));
 	};
 
 	const setNewestFirst = (value: boolean) => {
@@ -129,8 +145,8 @@
 					<img
 						class="carousel-img"
 						class:short={(slide.description && slide.description !== slide.title) || slide.link}
-						src={thumbUrl(slide.fileName, 1200)}
-						srcset={thumbSrcset(slide.fileName)}
+						src={thumbUrl(slide.fileName, 1200, slide.ts)}
+						srcset={thumbSrcset(slide.fileName, slide.ts)}
 						sizes="(max-width: 666px) 90vw, 600px"
 						alt={slide.description || slide.title || getSlug(slide.fileName)}
 						draggable="false"
@@ -169,7 +185,7 @@
 				</button>
 			{/snippet}
 		</Carousel>
-		{#if keyword && picList.length === 0 && data.pictures.length > 0}
+		{#if keyword && picList.length === 0 && pictures.length > 0}
 			<div class="no-match">No pictures match "{keyword}".</div>
 		{/if}
 	</div>
@@ -181,16 +197,28 @@
 		{keyword}
 		{setKeyword}
 		{keywordsList}
+		onedit={page.data.user?.isAdmin ? () => (isOpenEdit = true) : undefined}
 	/>
 	{#if page.data.user?.isAdmin}
 		<Menu />
 	{/if}
 </div>
 
+<!-- Mounted only while open: it loads the picture's admin record when created. -->
+{#if isOpenEdit && currentPic}
+	<EditPicModal
+		bind:isOpen={isOpenEdit}
+		picId={currentPic.id}
+		picList={pictures}
+		onsaved={onPicSaved}
+		ondestroyed={onPicDestroyed}
+	/>
+{/if}
+
 <Modal bind:isOpen={isOpenModal} label="Enlarged picture">
 	<div class="big-picture">
 		{#if currentPic}
-			<img class="modal-img" src={picUrl(currentPic.fileName)} alt={currentPic.description || headTitle} />
+			<img class="modal-img" src={picUrl(currentPic.fileName, currentPic.ts)} alt={currentPic.description || headTitle} />
 		{:else}
 			<div class="no-picture">No Picture</div>
 		{/if}

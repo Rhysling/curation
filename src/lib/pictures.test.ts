@@ -37,3 +37,11 @@ describe('ordering', () => {
 		expect(list[0].seq).toBe(20);
 	});
 });
+
+describe('versioned image URLs', () => {
+	it('adds ?v= only when a version is given', () => {
+		expect(picUrl('x.png', 123)).toBe('/pics/x.png?v=123');
+		expect(thumbUrl('x.png', 480, 0)).toBe('/thumbs/480/x.png.webp');
+		expect(thumbSrcset('x.png', 5)).toBe('/thumbs/480/x.png.webp?v=5 480w, /thumbs/1200/x.png.webp?v=5 1200w');
+	});
+});

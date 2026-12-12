@@ -1,14 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
+import { open } from './helpers.ts';
 
 const infoBar = (page: Page) => page.locator('.info-bar');
 const slug = (page: Page) => new URL(page.url()).searchParams.get('p');
 
-/** goto, then wait for hydration (clicks before it are lost). */
-const open = async (page: Page, url: string) => {
-	await page.goto(url);
-	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
-};
 
 test.describe('curation page', () => {
 	test('opens on the first picture in curation order and records it in the URL', async ({ page }) => {
@@ -118,7 +114,7 @@ test.describe('curation page', () => {
 		await open(page, '/curation?p=cuisine');
 		await page.locator('.enlarge-img').click();
 		const dialog = page.getByRole('dialog', { name: 'Enlarged picture' });
-		await expect(dialog.locator('img')).toHaveAttribute('src', '/pics/cuisine.png');
+		await expect(dialog.locator('img')).toHaveAttribute('src', '/pics/cuisine.png?v=1700000100');
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();
 	});
@@ -163,7 +159,7 @@ test.describe('picture page', () => {
 		await open(page, '/picture?p=cuisine');
 		await page.getByTitle('Click to enlarge').click();
 		const zoom = page.getByRole('dialog', { name: 'Zoomed picture' });
-		await expect(zoom.locator('img')).toHaveAttribute('src', '/pics/cuisine.png');
+		await expect(zoom.locator('img')).toHaveAttribute('src', '/pics/cuisine.png?v=1700000100');
 		await zoom.getByRole('button', { name: 'Enlarge' }).click();
 		await expect(zoom.getByRole('button', { name: 'Shrink' })).toBeEnabled();
 		await page.keyboard.press('Escape');

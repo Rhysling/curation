@@ -1,6 +1,6 @@
 # Migration plan: CurationFront + CurationBack → one SvelteKit app on Fly.io
 
-Status: **approved 2026-12-11**. Phases 1 (scaffold), 2 (data layer, auth) and 3 (public pages) done; old SPA moved to `legacy/` as the porting reference until Phase 8.
+Status: **approved 2026-12-11**. Phases 1 (scaffold), 2 (data layer, auth), 3 (public pages) and 4 (admin) done; old SPA moved to `legacy/` as the porting reference until Phase 8.
 Branch: `migration/sveltekit` (from `feature/app-styles`).
 
 ## Goal
@@ -66,7 +66,7 @@ Rules for the port:
 ## Backups
 
 1. **Nightly** (in-app scheduled job): `VACUUM INTO` snapshots of both DBs + changed pics/thumbnails uploaded to a Cloudflare R2 bucket; keep 30 days of DB snapshots.
-2. **On demand**: Admin → Databases tab keeps "Backup now", lists R2 backups, downloads and restores.
+2. **On demand**: Admin → Databases tab keeps "Backup now", lists backups, downloads and restores. Phase 4 does this locally (`/data/backups/`, `VACUUM INTO`; restore backs up first); Phase 6 adds the R2 copies.
 3. **Fly volume snapshots** (daily, built-in) as a second layer; retention raised from the default.
 4. A short restore runbook in `docs/`, tested once before cutover.
 

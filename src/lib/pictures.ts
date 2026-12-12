@@ -31,13 +31,20 @@ export const getSlug = (fileName: string): string => {
 export const THUMB_WIDTHS = [480, 1200] as const;
 export type ThumbWidth = (typeof THUMB_WIDTHS)[number];
 
-export const picUrl = (fileName: string): string => `/pics/${encodeURIComponent(fileName)}`;
+/**
+ * `version` (the picture's ts) changes when an image is replaced under the same name, so browsers
+ * and Cloudflare fetch the new one instead of a cached copy. The server ignores the query.
+ */
+const v = (version?: number) => (version ? `?v=${version}` : '');
 
-export const thumbUrl = (fileName: string, width: ThumbWidth): string =>
-	`/thumbs/${width}/${encodeURIComponent(fileName)}.webp`;
+export const picUrl = (fileName: string, version?: number): string =>
+	`/pics/${encodeURIComponent(fileName)}${v(version)}`;
 
-export const thumbSrcset = (fileName: string): string =>
-	THUMB_WIDTHS.map((w) => `${thumbUrl(fileName, w)} ${w}w`).join(', ');
+export const thumbUrl = (fileName: string, width: ThumbWidth, version?: number): string =>
+	`/thumbs/${width}/${encodeURIComponent(fileName)}.webp${v(version)}`;
+
+export const thumbSrcset = (fileName: string, version?: number): string =>
+	THUMB_WIDTHS.map((w) => `${thumbUrl(fileName, w, version)} ${w}w`).join(', ');
 
 // ---- Ordering (returns new arrays) ----
 
