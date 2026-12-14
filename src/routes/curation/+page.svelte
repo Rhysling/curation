@@ -329,16 +329,29 @@
 		justify-content: center;
 		cursor: zoom-in;
 
-		&:focus-visible {
+		/* Override the global button hover/focus background and outline (buttons.css). Those
+		   rules nest under `a.button, button`, i.e. :is(a.button, button), which counts as
+		   a.button, so these need the extra :not(:disabled) to win. */
+		&:not(:disabled):hover,
+		&:not(:disabled):focus {
+			background: none;
+			outline: none;
+		}
+
+		&:not(:disabled):focus-visible {
 			outline: 2px solid var(--main-color);
 		}
 	}
 
+	/* width: 100% fills the frame (scaling small pictures up); max-height caps tall ones and
+	   object-fit keeps the aspect ratio. Without an explicit width the browser sizes the image
+	   from its srcset w descriptor, which overstates pictures narrower than the thumb width
+	   (thumbs never enlarge), so a 500 px picture showed at 250 px. */
 	.carousel-img {
 		display: block;
 		max-width: 100%;
 		max-height: 67vh;
-		width: auto;
+		width: 100%;
 		height: auto;
 		margin: 0 auto;
 		min-height: 0;
