@@ -16,8 +16,8 @@ export default defineConfig({
 	server: {
 		port: 5050,
 		strictPort: true,
-		// legacy/ is the old SPA kept as a porting reference; don't watch or serve it.
-		watch: { ignored: ['**/legacy/**', '**/data/**'] }
+		// data/ is the local DB and picture store; writes there shouldn't trigger reloads.
+		watch: { ignored: ['**/data/**'] }
 	},
 	test: {
 		expect: { requireAssertions: true },

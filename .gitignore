@@ -3,7 +3,6 @@ node_modules
 # Output
 /.svelte-kit
 /build
-legacy/dist
 
 # Local data (dev copy of what lives on the Fly volume: DBs, pics, thumbnails)
 /data/

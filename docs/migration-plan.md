@@ -1,6 +1,6 @@
 # Migration plan: CurationFront + CurationBack → one SvelteKit app on Fly.io
 
-Status: **approved 2026-12-11**. Phases 1 (scaffold), 2 (data layer, auth), 3 (public pages), 4 (admin) and 5 (traffic) done; Phase 6 backups done (Fly volume snapshots, no R2; decided 2026-12-12), volume and `SESSION_SECRET` set up; on 2026-12-12 the current branch was deployed to polson.fly.dev and a copy of the production data (306 pictures) was loaded with `data:prepare`, thumbnails warmed and the smoke test passed (full test pass pending; then Phase 7, starting with the DNS-validated `polson.com` certificate); old SPA moved to `legacy/` as the porting reference until Phase 8.
+Status: **done 2026-12-14** (approved 2026-12-11). Phases 1–6 built, deployed to polson.fly.dev and tested with a copy of the production data (306 pictures, loaded 2026-12-12). Phase 7 cutover on 2026-12-14: Fly certificates for polson.com and www.polson.com, then the Cloudflare records switched to Fly; the final data copy (Cutover step 2) was skipped by decision, so production rolled forward with the data already on Fly. Phase 8: docs rewritten for the single app and `legacy/` removed (it stays in git history). Still to do outside the repo: keep Azure as a fallback until about 2026-12-28, then decommission it and archive CurationBack.
 Branch: `migration/sveltekit` (from `feature/app-styles`).
 
 ## Goal

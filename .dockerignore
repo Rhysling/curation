@@ -8,7 +8,6 @@ data
 db
 docs
 e2e
-legacy
 screenshots
 test-results
 playwright-report

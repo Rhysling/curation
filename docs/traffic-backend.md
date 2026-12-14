@@ -1,6 +1,6 @@
 # Task: Add cookieless traffic analytics to the backend (.NET 10, SQLite)
 
-> **Status (migration, Phase 5):** this brief was written for the .NET back end, which implemented it. The SvelteKit app now implements the same contract in `src/lib/server/traffic/` and keeps its data format, so the old `traffic.db` carries over. Differences from the text below:
+> **Status:** this brief was written in 2026 for the .NET back end (CurationBack), which implemented it; this app replaced it in December 2026. The SvelteKit app in this repo implements the same contract in `src/lib/server/traffic/` and keeps its data format, so the old `traffic.db` carries over. Differences from the text below:
 > - The collect URL is unchanged (`POST /api/Traffic/Collect`, any letter case). Beacons are now same-origin. SvelteKit's CSRF check answers **403** (not 204) to a text/plain POST whose `Origin` is missing or another site's, so the curl examples in §8 need `-H "Origin: <site>"`.
 > - The report endpoints moved to `/api/admin/traffic/{summary,timeseries,breakdown,realtime}` (same parameters and responses), behind the app's admin guard.
 > - UA parsing uses the same uap-core regexes as UAParser (the `uap-core` npm package), so browser and OS names match.
