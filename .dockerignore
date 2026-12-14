@@ -5,13 +5,10 @@ node_modules
 .svelte-kit
 build
 data
-db
 docs
 e2e
-screenshots
 test-results
 playwright-report
-tools
 secrets
 *.docx
 *.md
